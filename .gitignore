@@ -1,0 +1,3 @@
+*.o
+server_files/
+client_files/
