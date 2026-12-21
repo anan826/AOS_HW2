@@ -1,0 +1,71 @@
+%%{init: {"htmlLabels": false, "flowchart": {"htmlLabels": false, "wrappingWidth": 420}}}%%
+flowchart TD
+
+node_user(("使用者<br/>AOS-students：Alpha、Bravo、Charlie<br/>CSE-students：Delta、Echo、Foxtrot"))
+
+subgraph group_client["client（每位使用者各開一個）"]
+  node_cli["指令迴圈<br/>main、cmd_read、cmd_write、cmd_list<br/>[client.c]"]
+  node_localfiles[("client_files/使用者名稱/")]
+end
+
+subgraph group_server["server"]
+  node_accept["main：accept 迴圈<br/>[server.c]"]
+  node_thread["client_thread ×N<br/>每個連線一條執行緒<br/>do_login 後逐行分派指令"]
+  node_meta_ops["handle_create、handle_chmod、handle_list"]
+  node_acquire["acquire_file<br/>① check_cap 查權限，沒有就拒絕<br/>② 不能進就排進 FIFO 佇列等待<br/>③ 拿到鎖後再查一次權限"]
+  node_transfer["send_file、recv_file<br/>傳檔期間不持有 g_meta_lock"]
+  node_release["release_file<br/>broadcast 叫醒排隊的人"]
+  node_print["print_cap_table<br/>每個指令後印出能力清單"]
+
+  subgraph group_meta["g_meta_lock 保護的共享資料"]
+    node_filecatalog[("檔案表 g_files<br/>擁有者、群組、權限字串")]
+    node_capabilities[("能力清單 g_domains<br/>每人一份：檔案與 r、w、own")]
+    node_filelocks[("每個檔案的讀寫鎖<br/>readers、writer、FIFO 佇列")]
+  end
+
+  node_serverfiles[("server_files/")]
+end
+
+subgraph group_lib["common.c、common.h：函式庫，兩邊各自連結一份"]
+  node_lib["send_all、recv_all、send_line、recv_line<br/>valid_perm、valid_filename"]
+end
+
+node_user -->|"輸入指令"| node_cli
+node_cli <-->|"上傳前讀取、下載後存檔"| node_localfiles
+node_cli -->|"TCP 連線"| node_accept
+node_accept -->|"pthread_create"| node_thread
+node_cli <-->|"一行指令＋檔案位元組<br/>回覆 OK、ERR、INFO、READY"| node_thread
+
+node_thread -->|"create、changemode、list"| node_meta_ops
+node_meta_ops -->|"新增、修改、查詢"| node_filecatalog
+node_meta_ops -->|"chmod 先查 own<br/>distribute_caps 發放或撤銷"| node_capabilities
+
+node_thread -->|"read、write"| node_acquire
+node_acquire -->|"只查呼叫者自己的清單"| node_capabilities
+node_acquire -->|"增加 readers 或設定 writer"| node_filelocks
+node_acquire -->|"取得鎖後"| node_transfer
+node_transfer <-->|"讀檔、寫檔"| node_serverfiles
+node_transfer -->|"傳完"| node_release
+node_release -->|"減少 readers 或清除 writer"| node_filelocks
+
+node_thread -->|"每個指令結束"| node_print
+
+node_lib -.->|"連結"| node_cli
+node_lib -.->|"連結"| node_thread
+
+click node_cli "https://github.com/anan826/aos_hw2/blob/main/client.c"
+click node_lib "https://github.com/anan826/aos_hw2/blob/main/common.c"
+click node_accept "https://github.com/anan826/aos_hw2/blob/main/server.c"
+click node_thread "https://github.com/anan826/aos_hw2/blob/main/server.c"
+click node_acquire "https://github.com/anan826/aos_hw2/blob/main/server.c"
+
+classDef toneBlue fill:#dbeafe,stroke:#2563eb,stroke-width:1.5px,color:#172554
+classDef toneAmber fill:#fef3c7,stroke:#d97706,stroke-width:1.5px,color:#78350f
+classDef toneMint fill:#dcfce7,stroke:#16a34a,stroke-width:1.5px,color:#14532d
+classDef toneRose fill:#ffe4e6,stroke:#e11d48,stroke-width:1.5px,color:#881337
+classDef toneIndigo fill:#e0e7ff,stroke:#4f46e5,stroke-width:2.5px,color:#312e81
+class node_user,node_cli,node_localfiles toneBlue
+class node_lib toneAmber
+class node_accept,node_thread,node_meta_ops,node_print toneMint
+class node_transfer,node_release,node_filecatalog,node_capabilities,node_filelocks,node_serverfiles toneRose
+class node_acquire toneIndigo

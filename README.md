@@ -2,6 +2,8 @@
 
 伺服器用 TCP 收送檔案，透過 pthread 為每個連線建立一個執行緒。讀寫權限按使用者管理，讀寫鎖則按檔案分開。
 
+![系統架構圖](diagram.svg)
+
 ## 檔案
 
 | 檔案 | 說明 |
@@ -10,6 +12,7 @@
 | `client.c` | 互動式客戶端 |
 | `common.h` / `common.c` | 通訊協定定義、socket 收送工具、輸入檢查 |
 | `Makefile` | 編譯與產生測試檔 |
+| `diagram.mmd` / `diagram.svg` | 架構圖的 Mermaid 原始檔與匯出的圖 |
 
 ## 編譯
 
