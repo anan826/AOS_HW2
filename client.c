@@ -1,4 +1,17 @@
 /* read 和 write 都使用 client_files/<user>/ 下的同名檔案。 */
+/*
+ * 函式索引（行號）：
+ *   第  40 行  elapsed         計算經過的秒數
+ *   第  51 行  print_help      印出指令說明
+ *   第  69 行  connect_to      連線到 server
+ *   第 102 行  wait_status     等待最終回覆，途中印出 INFO
+ *   第 122 行  show_reply      印出 OK 或 DENIED
+ *   第 137 行  simple_request  送出 create / changemode
+ *   第 153 行  cmd_read        read：下載檔案
+ *   第 226 行  cmd_write       write：上傳檔案
+ *   第 292 行  cmd_list        list：列出檔案
+ *   第 317 行  main            登入與指令迴圈
+ */
 #include "common.h"
 
 #include <arpa/inet.h>
